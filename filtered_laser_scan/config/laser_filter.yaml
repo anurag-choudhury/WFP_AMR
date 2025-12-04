@@ -1,0 +1,101 @@
+filtered_laser_scan:
+  ros__parameters:
+    # ---- angle mask ----
+    mask.enable: true
+    mask.pos_min_deg: 69.0
+    mask.pos_max_deg: 91.5
+    mask.neg_min_deg: -105.0
+    mask.neg_max_deg: -62.0
+
+    # ---- box mask ----
+    box.enable: true
+    box.x_min: -0.5
+    box.x_max: 0.2
+    box.y_min: -0.23
+    box.y_max: 0.23
+    box.margin: 0.02
+
+    # ---- range clamp ----
+    range.use_message_limits: false
+    range.min: 0.15
+    range.max: 35.0
+
+    # ---- shadow filter ----
+    shadow.enable: true
+    shadow.neighbors: 2
+    shadow.window: 1
+    shadow.min_angle_deg: 15.0
+    shadow.max_angle_deg: 166.0
+    shadow.range_jump_ratio: 0.10
+
+    # ---- speckle ----
+    speckle.enable: true
+    speckle.radius: 0.24
+    speckle.min_neighbors: 5
+    speckle.window: 14
+
+    # ---- median ----
+    median.enable: false
+    median.window: 5
+    spike.hops: 25
+    spike.rel_thresh: 0.10
+    spike.abs_thresh_m: 0.12
+    spike.drop_one_side: true
+
+    # speckle.radius: 0.10
+    # speckle.min_neighbors: 2
+    # speckle.window: 16
+    # ---- topics (optional) ----
+    input_scan: "/scan"
+    output_scan: "/scan_filtered"
+
+
+
+# box_and_angle_filter_node:
+#   ros__parameters:
+#     # angle mask defaults (optional—only if you want to set from YAML)
+#     mask:
+#       enable: true
+#       pos_min_deg: 69.0
+#       pos_max_deg: 91.5
+#       neg_min_deg: -105.0
+#       neg_max_deg: -62.0
+
+#     # box defaults (optional)
+#     box:
+#       enable: true
+#       x_min: -0.5
+#       x_max: 0.2
+#       y_min: -0.23
+#       y_max: 0.23
+#       margin: 0.02
+
+#     scan_filter_chain:
+#     # - name: "shadows"
+#     #   type: "laser_filters/LaserScanShadowsFilter"
+#     #   params:
+#     #     min_angle: 10.0
+#     #     max_angle: 170.0
+#     #     neighbors: 2
+#     #     window: 1
+
+#     # - name: "speckle"
+#     #   type: "laser_filters/LaserScanSpeckleFilter"
+#     #   params:
+#     #     max_range: 30.0
+#     #     max_radius: 0.10
+#     #     filter_type: 0
+
+#     - name: "range"
+#       type: "laser_filters/LaserScanRangeFilter"
+#       params:
+#         use_message_range_limits: false
+#         lower_threshold: 0.15
+#         upper_threshold: 20.0
+#         lower_replacement_value: .nan
+#         upper_replacement_value: .nan
+
+#     # - name: "median"
+#     #   type: "laser_filters/LaserScanMedianFilter"
+#     #   params:
+#     #     window: 5

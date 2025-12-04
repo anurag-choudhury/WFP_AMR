@@ -1,0 +1,27 @@
+cloud_filter_node:
+  ros__parameters:
+    input:  /camera/camera/depth/color/points
+    output: /points_filtered
+    frame_id: camera_depth_optical_frame
+
+    "crop_z/enable": true
+    "crop_z/min": 0.0
+    "crop_z/max": 5.00
+
+    "crop_x/enable": false
+    "crop_x/min": -1.0
+    "crop_x/max":  1.0
+
+    "crop_y/enable": false
+    "crop_y/min": -0.3
+    "crop_y/max":  0.3
+
+    "voxel/enable": true
+    # "voxel/leaf_size": 0.04
+    "voxel/leaf_size": 0.06
+
+    "sor/enable": true
+    "sor/mean_k": 24
+    "sor/stddev_mul": 0.8
+
+    target_hz: 8.0
