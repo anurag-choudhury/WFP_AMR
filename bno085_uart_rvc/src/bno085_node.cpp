@@ -39,7 +39,7 @@ public:
         publish_tf_ = this->declare_parameter<bool>("publish_tf", true);
         parent_frame_ = this->declare_parameter<std::string>("parent_frame", "world");
 
-        imu_pub_ = this->create_publisher<sensor_msgs::msg::Imu>("imu/data", 10);
+        imu_pub_ = this->create_publisher<sensor_msgs::msg::Imu>("imu/data_raw", 10);
 
         if (publish_tf_)
         {

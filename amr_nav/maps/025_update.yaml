@@ -1,0 +1,7 @@
+image: 025_update.pgm
+mode: trinary
+resolution: 0.04
+origin: [-9.09, -6.08, 0]
+negate: 0
+occupied_thresh: 0.65
+free_thresh: 0.25

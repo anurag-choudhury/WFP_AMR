@@ -213,6 +213,13 @@ def generate_launch_description():
         ],
         arguments=['--ros-args', '--log-level', 'info']
     )
+    bno_uart_node = Node(
+        package='amr_bringup',
+        executable='bno_uart.py',
+        name='bno_uart',
+        output='screen',
+        arguments=['--ros-args', '--log-level', 'info']
+    )
 
     # -------- NEW: cloud_filter node (equivalent to your ros2 run command) --------
     cloud_filter_node = Node(
@@ -235,6 +242,8 @@ def generate_launch_description():
         # icp_odometry_node,
         odom_fused,
         realsense_launch,
-        # lidar_odom,
-        imu_driver
+        lidar_odom,
+        # imu_driver,
+        bno_uart_node
+        
     ])

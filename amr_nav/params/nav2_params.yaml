@@ -129,8 +129,8 @@ bt_navigator:
     global_frame: map
     robot_base_frame: base_link
     odom_topic: /odom
-    bt_loop_duration: 20
-    default_server_timeout: 20
+    bt_loop_duration: 100
+    default_server_timeout: 50
     default_nav_to_pose_bt_xml: "/home/iit/wfp_amr_ws/src/amr_nav/params/behaviour_tree.xml"
     default_nav_through_poses_bt_xml: "/home/iit/wfp_amr_ws/src/amr_nav/params/behaviour_tree.xml"
     # 'default_nav_through_poses_bt_xml' and 'default_nav_to_pose_bt_xml' are use defaults:
@@ -194,339 +194,11 @@ bt_navigator_navigate_to_pose_rclcpp_node:
   ros__parameters:
     use_sim_time: false
 
-# controller_server:
-#   ros__parameters:
-#     controller_frequency: 15.0          # ↑ tighter control loop
-#     failure_tolerance: 0.3
-#     odom_topic: "/odom"
-
-    # progress_checker_plugin: "progress_checker"
-    # goal_checker_plugins: ["general_goal_checker"]
-    # controller_plugins: ["FollowPath"]
-
-    # progress_checker:
-    #   plugin: "nav2_controller::SimpleProgressChecker"
-    #   required_movement_radius: 0.10
-    #   movement_time_allowance: 10.0
-
-    # general_goal_checker:
-    #   stateful: True
-    #   plugin: "nav2_controller::SimpleGoalChecker"
-    #   xy_goal_tolerance: 0.30
-    #   yaw_goal_tolerance: 0.30
-
-#     FollowPath:
-#       plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
-
-#       # speeds / lookahead
-#       desired_linear_vel: 0.18
-#       use_velocity_scaled_lookahead_dist: true
-#       min_lookahead_dist: 0.32
-#       max_lookahead_dist: 0.82
-#       lookahead_dist: 0.52
-
-#       # turning behavior
-#       max_angular_accel: 1.16
-#       rotate_to_heading_angular_vel: 0.40
-#       rotate_to_heading_min_angle: 0.62
-#       allow_reversing: false
-#       use_rotate_to_heading: true
-
-#       # linear scaling in corners & near obstacles
-#       use_regulated_linear_velocity_scaling: true
-#       regulated_linear_scaling_min_radius: 0.50
-#       regulated_linear_scaling_min_speed: 0.15
-
-#       use_cost_regulated_linear_velocity_scaling: true
-#       cost_scaling_dist: 0.09
-#       cost_scaling_gain: 0.70
-#       slowdown_cost_threshold: 220
-
-#       # path interpolation
-#       interpolation_resolution: 0.05
-#       transform_tolerance: 0.2
-#       use_interpolation: true
-# controller_server:
-#   ros__parameters:
-#     controller_frequency: 20.0
-#     use_sim_time: false
-#     progress_checker_plugin: "progress_checker"
-#     goal_checker_plugins: ["general_goal_checker"]
-#     controller_plugins: ["FollowPath"]
-
-#     progress_checker:
-#       plugin: "nav2_controller::SimpleProgressChecker"
-#       required_movement_radius: 0.10
-#       movement_time_allowance: 10.0
-
-#     general_goal_checker:
-#       stateful: True
-#       plugin: "nav2_controller::SimpleGoalChecker"
-#       xy_goal_tolerance: 0.30
-#       yaw_goal_tolerance: 0.30
-
-#     FollowPath:
-#       plugin: "nav2_mppi_controller::MPPIController"
-#       time_steps: 32
-#       model_dt: 0.05
-#       batch_size: 800
-#       # vx_std: 0.2
-#       # vy_std: 0.0
-#       # wz_std: 0.3
-#       # vx_max: 0.4
-#       # vx_min: -0.0
-#       # vy_max: 0.0
-#       # wz_max: 0.85
-#       # ax_max: 0.3
-#       # ax_min: -0.0
-#       # ay_min: -0.0
-#       # ay_max: 0.0
-#       # az_max: 0.5
-#       vx_std: 0.2
-#       vy_std: 0.0
-#       wz_std: 0.3
-#       vx_max: 0.15
-#       vx_min: -0.0
-#       vy_max: 0.0
-#       wz_max: 0.31
-#       ax_max: 0.18
-#       ax_min: -0.0
-#       ay_min: -0.0
-#       ay_max: 0.0
-#       az_max: 0.3
-#       iteration_count: 1
-#       prune_distance: 1.0
-#       transform_tolerance: 0.3
-#       temperature: 0.3
-#       gamma: 0.015
-#       motion_model: "DiffDrive"
-#       visualize: false
-#       publish_optimal_trajectory: false
-#       reset_period: 1.0 # (only in Humble)
-#       regenerate_noises: false
-#       TrajectoryVisualizer:
-#         trajectory_step: 5
-#         time_step: 3
-#       TrajectoryValidator:
-#         plugin: "mppi::DefaultOptimalTrajectoryValidator"
-#         collision_lookahead_time: 2.0
-#         consider_footprint: true
-#       AckermannConstraints:
-#         min_turning_r: 0.0
-#       critics: ["ConstraintCritic", "CostCritic", "GoalCritic", "GoalAngleCritic", "PathAlignCritic", "PathFollowCritic", "PathAngleCritic", "PreferForwardCritic",'ObstaclesCritic','TwirlingCritic']
-#       ConstraintCritic:
-#         enabled: true
-#         cost_power: 1
-#         cost_weight: 4.0
-#       GoalCritic:
-#         enabled: true
-#         cost_power: 1
-#         cost_weight: 5.0
-#         threshold_to_consider: 1.4
-#       GoalAngleCritic:
-#         enabled: true
-#         cost_power: 1
-#         cost_weight: 3.0
-#         threshold_to_consider: 0.5
-#       PreferForwardCritic:
-#         enabled: true
-#         cost_power: 1
-#         cost_weight: 5.0
-#         threshold_to_consider: 0.5
-#       ObstaclesCritic:
-#         enabled: true
-#         cost_power: 1
-#         repulsion_weight: 3.5
-#         critical_weight: 30.0
-#         consider_footprint: true
-#         collision_cost: 10000.0
-#         collision_margin_distance: 0.1
-#         near_goal_distance: 0.5
-#         inflation_radius: 0.33 # (only in Humble)
-#         cost_scaling_factor: 1.0 # (only in Humble)
-#       CostCritic:
-#         enabled: true
-#         cost_power: 1
-#         cost_weight: 4.81
-#         critical_cost: 300.0
-#         consider_footprint: true
-#         collision_cost: 1000000.0
-#         near_goal_distance: 1.0
-#         trajectory_point_step: 2
-#       PathAlignCritic:
-#         enabled: true
-#         cost_power: 1
-#         cost_weight: 14.0
-#         max_path_occupancy_ratio: 0.05
-#         trajectory_point_step: 3
-#         threshold_to_consider: 0.4
-#         offset_from_furthest: 20
-#         use_path_orientations: true
-#       PathFollowCritic:
-#         enabled: true
-#         cost_power: 1
-#         cost_weight: 5.0
-#         offset_from_furthest: 5
-#         threshold_to_consider: 1.4
-#       PathAngleCritic:
-#         enabled: true
-#         cost_power: 1
-#         cost_weight: 5.4
-#         offset_from_furthest: 5
-#         threshold_to_consider: 0.5
-#         max_angle_to_furthest: 1.0
-#         mode: 0
-#       # VelocityDeadbandCritic:
-#       #   enabled: true
-#       #   cost_power: 1
-#       #   cost_weight: 35.0
-#       #   deadband_velocities: [0.05, 0.05, 0.05]
-#       TwirlingCritic:
-#         enabled: false
-#         twirling_cost_power: 1
-#         twirling_cost_weight: 12.0
-# controller_server:
-#   ros__parameters:
-#     controller_frequency: 20.0
-#     use_sim_time: false
-#     progress_checker_plugin: "progress_checker"
-#     goal_checker_plugins: ["general_goal_checker"]
-#     controller_plugins: ["FollowPath"]
-
-#     progress_checker:
-#       plugin: "nav2_controller::SimpleProgressChecker"
-#       required_movement_radius: 0.10
-#       movement_time_allowance: 10.0
-
-#     general_goal_checker:
-#       stateful: True
-#       plugin: "nav2_controller::SimpleGoalChecker"
-#       xy_goal_tolerance: 0.30
-#       yaw_goal_tolerance: 0.30
-
-#     FollowPath:
-#       plugin: "nav2_mppi_controller::MPPIController"
-#       time_steps: 24
-#       model_dt: 0.05
-#       batch_size: 500
-#       # vx_std: 0.2
-#       # vy_std: 0.0
-#       # wz_std: 0.3
-#       # vx_max: 0.4
-#       # vx_min: -0.0
-#       # vy_max: 0.0
-#       # wz_max: 0.85
-#       # ax_max: 0.3
-#       # ax_min: -0.0
-#       # ay_min: -0.0
-#       # ay_max: 0.0
-#       # az_max: 0.5
-#       vx_std: 0.2
-#       vy_std: 0.0
-#       wz_std: 0.3
-#       vx_max: 0.15
-#       vx_min: -0.0
-#       vy_max: 0.0
-#       wz_max: 0.35
-#       ax_max: 0.2
-#       ax_min: -0.0
-#       ay_min: -0.0
-#       ay_max: 0.0
-#       az_max: 0.5
-#       iteration_count: 1
-#       prune_distance: 1.0
-#       transform_tolerance: 0.3
-#       temperature: 0.3
-#       gamma: 0.015
-#       motion_model: "DiffDrive"
-#       visualize: false
-#       publish_optimal_trajectory: false
-#       reset_period: 1.0 # (only in Humble)
-#       regenerate_noises: false
-#       TrajectoryVisualizer:
-#         trajectory_step: 5
-#         time_step: 3
-#       TrajectoryValidator:
-#         plugin: "mppi::DefaultOptimalTrajectoryValidator"
-#         collision_lookahead_time: 2.0
-#         consider_footprint: true
-#       AckermannConstraints:
-#         min_turning_r: 0.0
-#       critics: ["ConstraintCritic", "CostCritic", "GoalCritic", "GoalAngleCritic", "PathAlignCritic", "PathFollowCritic", "PathAngleCritic", "PreferForwardCritic",'ObstaclesCritic','TwirlingCritic']
-#       ConstraintCritic:
-#         enabled: true
-#         cost_power: 1
-#         cost_weight: 4.0
-#       GoalCritic:
-#         enabled: true
-#         cost_power: 1
-#         cost_weight: 5.0
-#         threshold_to_consider: 1.4
-#       GoalAngleCritic:
-#         enabled: true
-#         cost_power: 1
-#         cost_weight: 3.0
-#         threshold_to_consider: 0.5
-#       PreferForwardCritic:
-#         enabled: true
-#         cost_power: 1
-#         cost_weight: 5.0
-#         threshold_to_consider: 0.5
-#       ObstaclesCritic:
-#         enabled: true
-#         cost_power: 1
-#         repulsion_weight: 3.5
-#         critical_weight: 30.0
-#         consider_footprint: true
-#         collision_cost: 10000.0
-#         collision_margin_distance: 0.1
-#         near_goal_distance: 0.5
-#         inflation_radius: 0.33 # (only in Humble)
-#         cost_scaling_factor: 1.0 # (only in Humble)
-#       CostCritic:
-#         enabled: true
-#         cost_power: 1
-#         cost_weight: 4.81
-#         critical_cost: 300.0
-#         consider_footprint: true
-#         collision_cost: 1000000.0
-#         near_goal_distance: 1.0
-#         trajectory_point_step: 2
-#       PathAlignCritic:
-#         enabled: true
-#         cost_power: 1
-#         cost_weight: 12.0
-#         max_path_occupancy_ratio: 0.05
-#         trajectory_point_step: 3
-#         threshold_to_consider: 0.4
-#         offset_from_furthest: 20
-#         use_path_orientations: true
-#       PathFollowCritic:
-#         enabled: true
-#         cost_power: 1
-#         cost_weight: 5.0
-#         offset_from_furthest: 5
-#         threshold_to_consider: 1.4
-#       PathAngleCritic:
-#         enabled: true
-#         cost_power: 1
-#         cost_weight: 5.4
-#         offset_from_furthest: 10
-#         threshold_to_consider: 0.5
-#         max_angle_to_furthest: 1.0
-#         mode: 0
-#       # VelocityDeadbandCritic:
-#       #   enabled: true
-#       #   cost_power: 1
-#       #   cost_weight: 35.0
-#       #   deadband_velocities: [0.05, 0.05, 0.05]
-#       TwirlingCritic:
-#         enabled: false
-#         twirling_cost_power: 1
-#         twirling_cost_weight: 12.0
 controller_server:
   ros__parameters:
-    controller_frequency: 30.0
+    controller_frequency: 15.0
+    # controller_frequency: 30.0
+    use_realtime_priority: true
     use_sim_time: false
     progress_checker_plugin: "progress_checker"
     goal_checker_plugins: ["general_goal_checker"]
@@ -534,20 +206,23 @@ controller_server:
 
     progress_checker:
       plugin: "nav2_controller::SimpleProgressChecker"
-      required_movement_radius: 0.10
-      movement_time_allowance: 10.0
+      required_movement_radius: 0.15
+      movement_time_allowance: 22.0
 
     general_goal_checker:
       stateful: True
       plugin: "nav2_controller::SimpleGoalChecker"
-      xy_goal_tolerance: 0.30
+      xy_goal_tolerance: 0.45
       yaw_goal_tolerance: 0.30
 
     FollowPath:
       plugin: "nav2_mppi_controller::MPPIController"
-      time_steps: 56
-      model_dt: 0.05
-      batch_size: 2000
+      time_steps: 40
+      model_dt: 0.07
+      batch_size: 800
+      # time_steps: 56
+      # model_dt: 0.05
+      # batch_size: 2000
       # vx_std: 0.2
       # vy_std: 0.0
       # wz_std: 0.3
@@ -560,9 +235,23 @@ controller_server:
       # ay_min: -0.0
       # ay_max: 0.0
       # az_max: 0.5
-      vx_std: 0.2
+
+      #good
+      # vx_std: 0.2
+      # vy_std: 0.0
+      # wz_std: 0.3
+      # vx_max: 0.15
+      # vx_min: -0.0
+      # vy_max: 0.0
+      # wz_max: 0.35
+      # ax_max: 0.2
+      # ax_min: -0.0
+      # ay_min: -0.0
+      # ay_max: 0.0
+      # az_max: 0.5
+      vx_std: 0.08
       vy_std: 0.0
-      wz_std: 0.3
+      wz_std: 0.2
       vx_max: 0.15
       vx_min: -0.0
       vy_max: 0.0
@@ -573,7 +262,7 @@ controller_server:
       ay_max: 0.0
       az_max: 0.5
       iteration_count: 1
-      prune_distance: 0.3
+      prune_distance: 0.9 
       transform_tolerance: 0.3
       temperature: 0.3
       gamma: 0.015
@@ -587,11 +276,11 @@ controller_server:
         time_step: 3
       TrajectoryValidator:
         plugin: "mppi::DefaultOptimalTrajectoryValidator"
-        collision_lookahead_time: 2.0
+        collision_lookahead_time: 1.0
         consider_footprint: true
       AckermannConstraints:
         min_turning_r: 0.0
-      critics: ["ConstraintCritic", "CostCritic", "GoalCritic", "GoalAngleCritic", "PathAlignCritic", "PathFollowCritic", "PathAngleCritic", "PreferForwardCritic",'ObstaclesCritic','TwirlingCritic']
+      critics: ["ConstraintCritic", "CostCritic", "GoalCritic", "GoalAngleCritic", "PathAlignCritic", "PathFollowCritic", "PathAngleCritic", "PreferForwardCritic",'ObstaclesCritic','TwirlingCritic',VelocityDeadbandCritic]
       ConstraintCritic:
         enabled: true
         cost_power: 1
@@ -654,11 +343,11 @@ controller_server:
         threshold_to_consider: 0.5
         max_angle_to_furthest: 1.0
         mode: 0
-      # VelocityDeadbandCritic:
-      #   enabled: true
-      #   cost_power: 1
-      #   cost_weight: 35.0
-      #   deadband_velocities: [0.05, 0.05, 0.05]
+      VelocityDeadbandCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 35.0
+        deadband_velocities: [0.05, 0.05, 0.05]
       TwirlingCritic:
         enabled: false
         twirling_cost_power: 1
@@ -666,16 +355,16 @@ controller_server:
 local_costmap:
   local_costmap:
     ros__parameters:
-      update_frequency: 10.0                 # a bit higher
-      publish_frequency: 8.0
+      update_frequency: 5.0                 # a bit higher
+      publish_frequency: 2.0
       global_frame: odom
       robot_base_frame: base_link
       rolling_window: true
       width: 3
       height: 3
       resolution: 0.04
-      footprint: "[[-0.30, -0.26], [-0.30, 0.26], [0.30, 0.26], [0.30, -0.26]]"
-      always_send_full_costmap: True
+      footprint: "[[-0.25, -0.26], [-0.25, 0.26], [0.38, 0.26], [0.38, -0.26]]"
+      always_send_full_costmap: false
       # footprint_padding: 0.02
       # plugins: ["obstacle_layer","inflation_layer"]
       plugins: ["obstacle_layer","voxel_layer","inflation_layer"]
@@ -683,6 +372,7 @@ local_costmap:
       obstacle_layer:
         plugin: "nav2_costmap_2d::ObstacleLayer"
         enabled: true
+        footprint_clearing_enabled: true
         observation_sources: scan
         scan:
           topic: /filtered_scan
@@ -709,7 +399,7 @@ local_costmap:
           data_type: PointCloud2
           marking: true
           clearing: true
-          min_obstacle_height: -0.17    # now height in base_link
+          min_obstacle_height: -0.16    # now height in base_link
           max_obstacle_height: 3.0
           obstacle_range: 2.0
           raytrace_range: 2.5
@@ -718,11 +408,12 @@ local_costmap:
 
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        # cost_scaling_factor: 1.5
-        # inflation_radius: 0.4         # a tad more buffer for safety
+         # a tad more buffer for safety
+
+        # cost_scaling_factor: 0.5
+        # inflation_radius: 0.37          # a tad more buffer for safety
         cost_scaling_factor: 0.5
         inflation_radius: 0.28          # a tad more buffer for safety
-
 
   local_costmap_client:
     ros__parameters:
@@ -734,22 +425,23 @@ local_costmap:
 global_costmap:
   global_costmap:
     ros__parameters:
-      update_frequency: 5.0
-      publish_frequency: 3.0
+      update_frequency: 3.0
+      publish_frequency: 2.0
       footprint_padding: 0.04
-      footprint: "[[-0.30, -0.26], [-0.30, 0.26], [0.30, 0.26], [0.30, -0.26]]"
+      footprint: "[[-0.25, -0.26], [-0.25, 0.26], [0.38, 0.26], [0.38, -0.26]]"
       global_frame: map
       robot_base_frame: base_link
-      resolution: 0.01
+      resolution: 0.04
       
       track_unknown_space: true
       plugins: ["static_layer","obstacle_layer","voxel_layer","inflation_layer"]
       # plugins: ["static_layer","obstacle_layer","inflation_layer"]
-      always_send_full_costmap: True
+      always_send_full_costmap: false
 
       obstacle_layer:
         plugin: "nav2_costmap_2d::ObstacleLayer"
         enabled: true
+        footprint_clearing_enabled: true
         observation_sources: scan
         scan:
           topic: /filtered_scan
@@ -785,13 +477,14 @@ global_costmap:
 
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        # cost_scaling_factor: 1.8
-        # inflation_radius: 0.4
         cost_scaling_factor: 0.5
-        inflation_radius: 0.23
+        inflation_radius: 0.25
+        # cost_scaling_factor: 1.5
+        # inflation_radius: 0.28
 
       static_layer:
         plugin: "nav2_costmap_2d::StaticLayer"
+        footprint_clearing_enabled: True
         map_subscribe_transient_local: True
 
       always_send_full_costmap: True
@@ -831,13 +524,14 @@ planner_server:
       max_iterations: 1000000             # maximum total iterations to search for before failing (in case unreachable), set to -1 to disable
       max_on_approach_iterations: 1000    # Maximum number of iterations after within tolerances to continue to try to find exact solution
       max_planning_time: 5.0              # max time in s for planner to plan, smooth
-      motion_model_for_search: "DUBIN"    # Hybrid-A* Dubin, Redds-Shepp
+      motion_model_for_search: "REEDS_SHEPP"    # Hybrid-A* Dubin, Redds-Shepp
+      # motion_model_for_search: "DUBIN"    # Hybrid-A* Dubin, Redds-Shepp
       angle_quantization_bins: 72         # Number of angle bins for search
       analytic_expansion_ratio: 3.5       # The ratio to attempt analytic expansions during search for final approach.
       analytic_expansion_max_length: 3.0  # For Hybrid/Lattice nodes: The maximum length of the analytic expansion to be considered valid to prevent unsafe shortcutting
       analytic_expansion_max_cost: 200.0  # The maximum single cost for any part of an analytic expansion to contain and be valid, except when necessary on approach to goal
       analytic_expansion_max_cost_override: false  #  Whether or not to override the maximum cost setting if within critical distance to goal (iepoints: [0.45, 0.35, 0.45, -0.35, -0.15, -0.35, -0.15, 0.35] probably required)
-      minimum_turning_radius: 0.1       # minimum turning radius in m of path / vehicle
+      minimum_turning_radius: 0.5       # minimum turning radius in m of path / vehicle
       reverse_penalty: 4.0                # Penalty to apply if motion is reversing, must be => 1
       change_penalty: 0.0                 # Penalty to apply if motion is changing directions (L to R), must be >= 0
       non_straight_penalty: 1.3           # Penalty to apply if motion is non-straight, must be => 1
@@ -1044,3 +738,4 @@ collision_monitor:
       min_height: -0.16
       max_height: 1.5
       enabled: true
+

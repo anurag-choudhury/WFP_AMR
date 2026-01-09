@@ -51,6 +51,12 @@ private:
   std::vector<double> hw_efforts_;
   std::vector<double> hw_commands_;
   std::vector<int>    prev_step_;
+  std::vector<int> prev_rpm_;
+
+  rclcpp::Time last_dbg_time_;
+  std::array<rclcpp::Time, 2> prev_stamp_;
+  std::array<double, 2> vel_filt_{0.0, 0.0};
+
 
   // ---- Modbus communicator ----
   std::shared_ptr<BlvrComunicator> serial_port_;

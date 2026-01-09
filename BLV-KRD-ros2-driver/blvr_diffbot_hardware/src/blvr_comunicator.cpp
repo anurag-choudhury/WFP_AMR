@@ -62,6 +62,12 @@ int BlvrComunicator::setExcitation(int motor_id)
   // Drive-specific: 0x007C ← 1 (32-bit, MSW first)
   return writeRegister(motor_id, 0x007C, 1);
 }
+int BlvrComunicator::setDeExcitation(int motor_id)
+{
+  usleep(2000);
+  // Drive-specific: 0x007C ← 1 (32-bit, MSW first)
+  return writeRegister(motor_id, 0x007C, 0);
+}
 
 int BlvrComunicator::readStep(int motor_id, int *step)
 {
@@ -177,8 +183,8 @@ int BlvrComunicator::writeSpeedCommand(int motor_id, int rpm)
   // Parameter block (drive-specific)
   const int mode     = 16;    // speed mode
   const int position = 0;
-  const int acc_rate = 450;
-  const int dec_rate = 220;
+  const int acc_rate = 800;
+  const int dec_rate = 800;
   // const int acc_rate = 450;
   // const int dec_rate = 220;
   const int torque   = 800;
@@ -205,7 +211,7 @@ int BlvrComunicator::writeSpeedCommand(int motor_id, int rpm)
 
 int BlvrComunicator::readRegister(int motor_id, int addr, int *value)
 {
-  if (!ctx_) return -1;
+  if (!ctx_) return -1; 
 
   std::lock_guard<std::mutex> lock(modbus_mutex_);
 

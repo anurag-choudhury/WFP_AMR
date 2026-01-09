@@ -20,6 +20,7 @@ install(
 install(PROGRAMS
   scripts/endurance_uptime_runner.py
   scripts/waypoint_click_recorder.py
+  scripts/bno_uart.py
   DESTINATION lib/${PROJECT_NAME}
 )
 if(BUILD_TESTING)

@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+
+import threading
+import rclpy
+from rclpy.node import Node
+from std_srvs.srv import Trigger
+from std_msgs.msg import String
+import time
+
+from rod_lift_controller.rod_actuator_driver import RodActuatorModbus
+from rod_lift_controller.rod_axis import RodAxis, RodState
+
+
+class RodControllerNode(Node):
+    def __init__(self):
+        super().__init__("rod_controller")
+
+        self._lock = threading.Lock()
+
+        port = self.declare_parameter("port", "/dev/ttyACM0").value
+        baud = int(self.declare_parameter("baudrate", 115200).value)
+        word_order = str(self.declare_parameter("word_order", "HI_LO").value)
+
+        left_slave = int(self.declare_parameter("left_slave_id", 1).value)
+        right_slave = int(self.declare_parameter("right_slave_id", 2).value)
+
+        left_extend = int(self.declare_parameter("left_extend_pulses", -7000000).value)
+        left_retract = int(self.declare_parameter("left_retract_pulses",7000000).value)
+        # left_extend = int(self.declare_parameter("left_extend_pulses", -12500000).value)
+        # left_retract = int(self.declare_parameter("left_retract_pulses",12500000).value)
+
+        right_extend = int(self.declare_parameter("right_extend_pulses", -850000).value)
+        right_retract = int(self.declare_parameter("right_retract_pulses", 850000).value)
+        # right_extend = int(self.declare_parameter("right_extend_pulses", -1650000).value)
+        # right_retract = int(self.declare_parameter("right_retract_pulses", 1650000).value)
+
+        velocity_ve = int(self.declare_parameter("velocity_ve", 3000).value)
+
+        extend_timeout = float(self.declare_parameter("extend_timeout_s", 60.0).value)
+        retract_timeout = float(self.declare_parameter("retract_timeout_s", 60.0).value)
+
+        # ✅ sequential order: "LR" or "RL"
+        order = str(self.declare_parameter("sequence_order", "LR").value).upper()
+        if order not in ("LR", "RL"):
+            order = "LR"
+        self.sequence_order = order
+
+        self.get_logger().info(
+            f"Connecting Modbus: port={port}, baud={baud}, word_order={word_order}, order={self.sequence_order}"
+        )
+
+        self.driver = RodActuatorModbus(port=port, baudrate=baud, word_order=word_order)
+
+        self.left = RodAxis(
+            name="left",
+            slave_id=left_slave,
+            driver=self.driver,
+            extend_pulses=left_extend,
+            retract_pulses=left_retract,
+            velocity_ve=velocity_ve ,
+            extend_timeout_s=extend_timeout,
+            retract_timeout_s=retract_timeout,
+        )
+
+        self.right = RodAxis(
+            name="right",
+            slave_id=right_slave,
+            driver=self.driver,
+            extend_pulses=right_extend,
+            retract_pulses=right_retract,
+            velocity_ve=velocity_ve,
+            extend_timeout_s=extend_timeout,
+            retract_timeout_s=retract_timeout,
+        )
+
+        self.state_pub = self.create_publisher(String, "rod/state", 10)
+
+        self.srv_extend = self.create_service(Trigger, "rod/extend", self.on_extend)
+        self.srv_retract = self.create_service(Trigger, "rod/retract", self.on_retract)
+        self.srv_stop = self.create_service(Trigger, "rod/stop", self.on_stop)
+
+        self.timer = self.create_timer(0.05, self.tick)
+        self.get_logger().info("RodControllerNode ready (two slaves, sequential motion)")
+
+    def _axes_in_order(self):
+        return (self.left, self.right) if self.sequence_order == "LR" else (self.right, self.left)
+
+    def on_extend(self, req, resp):
+        with self._lock:
+            try:
+                # ✅ take latest param each call
+                ve = int(self.get_parameter("velocity_ve").value)
+                self.left.velocity_ve = ve + 8000
+                self.right.velocity_ve = ve
+
+                a1, a2 = self._axes_in_order()
+                self.get_logger().info(f"EXTEND SEQ {a1.name}->{a2.name}, VE={ve}")
+
+                a1.extend()
+                time.sleep(0.2)  # small gap so drive doesn't get confused on RS485
+                # a2.extend()
+
+                resp.success = True
+                resp.message = "Extending sequentially"
+            except Exception as e:
+                self.get_logger().error(f"Extend failed: {e}")
+                resp.success = False
+                resp.message = str(e)
+            return resp
+
+    def on_retract(self, req, resp):
+        with self._lock:
+            try:
+                ve = int(self.get_parameter("velocity_ve").value)
+                self.left.velocity_ve = ve + 8000
+                self.right.velocity_ve = ve
+
+                a1, a2 = self._axes_in_order()
+                self.get_logger().info(f"RETRACT SEQ {a1.name}->{a2.name}, VE={ve}")
+
+                a1.retract()
+                time.sleep(0.2)
+                # a2.retract()
+
+                resp.success = True
+                resp.message = "Retracting sequentially"
+            except Exception as e:
+                self.get_logger().error(f"Retract failed: {e}")
+                resp.success = False
+                resp.message = str(e)
+            return resp
+
+    def on_stop(self, req, resp):
+        with self._lock:
+            try:
+                self.get_logger().info("STOP: kill both")
+                self.left.stop()
+                time.sleep(0.05)
+                # self.right.stop()
+                resp.success = True
+                resp.message = "Stopped both"
+            except Exception as e:
+                self.get_logger().error(f"Stop failed: {e}")
+                resp.success = False
+                resp.message = str(e)
+            return resp
+
+    def tick(self):
+        # update both
+        self.left.update()
+        # self.right.update()
+
+        msg = String()
+        msg.data = f"L:{self.left.state.value}|R:{self.right.state.value}"
+        self.state_pub.publish(msg)
+
+    def destroy_node(self):
+        try:
+            self.driver.close()
+        except Exception:
+            pass
+        super().destroy_node()
+
+
+def main(args=None):
+    rclpy.init(args=args)
+    node = RodControllerNode()
+    try:
+        rclpy.spin(node)
+    finally:
+        node.destroy_node()
+        rclpy.shutdown()
+
+
+if __name__ == "__main__":
+    main()

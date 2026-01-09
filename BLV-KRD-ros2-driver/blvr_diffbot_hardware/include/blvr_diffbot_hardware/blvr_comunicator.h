@@ -30,6 +30,7 @@ public:
 
   // High-level helpers
   int setExcitation(int motor_id);
+  int setDeExcitation(int motor_id);
   int readStep(int motor_id, int *step);
   int readRpm(int motor_id, int *rpm);
   int readTorque(int motor_id, int *torque);
