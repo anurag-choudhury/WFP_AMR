@@ -96,9 +96,9 @@ class RodControllerNode(Node):
                 a1, a2 = self._axes_in_order()
                 self.get_logger().info(f"EXTEND SEQ {a1.name}->{a2.name}, VE={ve}")
 
-                a1.extend()
+                # a1.extend()
                 time.sleep(0.2)  # small gap so drive doesn't get confused on RS485
-                # a2.extend()
+                a2.extend()
 
                 resp.success = True
                 resp.message = "Extending sequentially"
@@ -118,9 +118,9 @@ class RodControllerNode(Node):
                 a1, a2 = self._axes_in_order()
                 self.get_logger().info(f"RETRACT SEQ {a1.name}->{a2.name}, VE={ve}")
 
-                a1.retract()
+                # a1.retract()
                 time.sleep(0.2)
-                # a2.retract()
+                a2.retract()
 
                 resp.success = True
                 resp.message = "Retracting sequentially"
@@ -134,9 +134,9 @@ class RodControllerNode(Node):
         with self._lock:
             try:
                 self.get_logger().info("STOP: kill both")
-                self.left.stop()
+                # self.left.stop()
                 time.sleep(0.05)
-                # self.right.stop()
+                self.right.stop()
                 resp.success = True
                 resp.message = "Stopped both"
             except Exception as e:
@@ -147,8 +147,8 @@ class RodControllerNode(Node):
 
     def tick(self):
         # update both
-        self.left.update()
-        # self.right.update()
+        # self.left.update()
+        self.right.update()
 
         msg = String()
         msg.data = f"L:{self.left.state.value}|R:{self.right.state.value}"

@@ -20,6 +20,8 @@
           <param name="device_name">/dev/motor</param>
           <param name="gear_ratio">30.0</param>
           <param name="encoder_resolution">36000</param>
+          <param name="share_global_id">15</param>
+          <param name="poll_period_ms">10</param>
         </xacro:unless>
       </hardware>
       <joint name="${prefix}left_wheel_joint">

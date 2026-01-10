@@ -91,7 +91,12 @@ def generate_launch_description():
     obstacle_stop_node =Node(
         package='amr_nav',
         executable="obstacle_stop.py",
-        name="obstacle_stop_node"
+        name="obstacle_stop_node",
+        parameters=[{
+              "lidar_frame":"laser" ,
+  "robot_length":0.62 ,
+  "robot_width":0.57
+        }]
     )
     icp_odometry_node = Node(
     package='rtabmap_odom',
