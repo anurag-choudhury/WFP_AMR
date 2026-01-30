@@ -36,6 +36,12 @@ def generate_launch_description():
     lidar_odom_pkg = os.path.join(
         get_package_share_directory('rf2o_laser_odometry'), 'launch', 'rf2o_laser_odometry.launch.py'
     )
+    ui_pkg = os.path.join(
+        get_package_share_directory('ui_package'), 'launch', 'ui.launch.py'
+    )
+    nav_pkg = os.path.join(
+        get_package_share_directory('amr_nav'), 'launch', 'navigation.launch.py'
+    )
     cloud_filter_cfg = os.path.join(
         get_package_share_directory('cloud_filter'), 'config', 'cloud_filter.yaml'
     )
@@ -133,6 +139,12 @@ def generate_launch_description():
     lidar_odom = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(lidar_odom_pkg)
     )
+    ui_launch = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(ui_pkg)
+    )
+    nav_launch = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(nav_pkg)
+    )
     realsense_launch = IncludeLaunchDescription(
     PythonLaunchDescriptionSource([
         FindPackageShare('realsense2_camera'), '/launch/rs_launch.py'
@@ -218,6 +230,7 @@ def generate_launch_description():
         ],
         arguments=['--ros-args', '--log-level', 'info']
     )
+
     bno_uart_node = Node(
         package='amr_bringup',
         executable='bno_uart.py',
@@ -225,7 +238,13 @@ def generate_launch_description():
         output='screen',
         arguments=['--ros-args', '--log-level', 'info']
     )
-
+    telescopic_rod_node = Node(
+        package='rod_lift_controller',
+        executable='lift_controller_node',
+        name='rod_lift_controller',
+        output='screen',
+        arguments=['--ros-args', '--log-level', 'info']
+    )
     # -------- NEW: cloud_filter node (equivalent to your ros2 run command) --------
     cloud_filter_node = Node(
         package='cloud_filter',
@@ -249,6 +268,9 @@ def generate_launch_description():
         realsense_launch,
         lidar_odom,
         # imu_driver,
-        bno_uart_node
+        bno_uart_node,
+        telescopic_rod_node,
+        ui_launch,
+        # nav_launch
         
     ])

@@ -1,157 +1,445 @@
 #!/usr/bin/env python3
-
 import threading
+import time
+
 import rclpy
 from rclpy.node import Node
 from std_srvs.srv import Trigger
 from std_msgs.msg import String
-import time
 
 from rod_lift_controller.rod_actuator_driver import RodActuatorModbus
-from rod_lift_controller.rod_axis import RodAxis, RodState
+from rod_lift_controller.rod_axis import RodAxis
 
 
 class RodControllerNode(Node):
     def __init__(self):
         super().__init__("rod_controller")
-
         self._lock = threading.Lock()
 
-        port = self.declare_parameter("port", "/dev/ttyACM0").value
+        port = self.declare_parameter("port", "/dev/ttyROD").value
         baud = int(self.declare_parameter("baudrate", 115200).value)
-        word_order = str(self.declare_parameter("word_order", "HI_LO").value)
+
+        # ✅ separate params now
+        cmd_word_order = str(self.declare_parameter("cmd_word_order", "HI_LO").value)
+        ep_word_order = str(self.declare_parameter("ep_word_order", "HI_LO").value)
+        ep_addr_0based = int(self.declare_parameter("ep_addr_0based", 10).value)  # ✅ FIX default
+        ep_register_type = str(self.declare_parameter("ep_register_type", "HOLDING").value)
 
         left_slave = int(self.declare_parameter("left_slave_id", 1).value)
         right_slave = int(self.declare_parameter("right_slave_id", 2).value)
 
-        left_extend = int(self.declare_parameter("left_extend_pulses", -7000000).value)
-        left_retract = int(self.declare_parameter("left_retract_pulses",7000000).value)
-        # left_extend = int(self.declare_parameter("left_extend_pulses", -12500000).value)
-        # left_retract = int(self.declare_parameter("left_retract_pulses",12500000).value)
+        left_extend = int(self.declare_parameter("left_extend_pulses", -9000000).value)
+        left_retract = int(self.declare_parameter("left_retract_pulses", 9000000).value)
+        right_extend = int(self.declare_parameter("right_extend_pulses", -1500000).value)
+        right_retract = int(self.declare_parameter("right_retract_pulses", 1500000).value)
 
-        right_extend = int(self.declare_parameter("right_extend_pulses", -850000).value)
-        right_retract = int(self.declare_parameter("right_retract_pulses", 850000).value)
-        # right_extend = int(self.declare_parameter("right_extend_pulses", -1650000).value)
-        # right_retract = int(self.declare_parameter("right_retract_pulses", 1650000).value)
+        right_velocity_ve = int(self.declare_parameter("velocity_ve", 2000).value)
+        left_velocity_ve = int(self.declare_parameter("left_velocity_ve", 6000).value)
 
-        velocity_ve = int(self.declare_parameter("velocity_ve", 3000).value)
+        move_timeout_s = float(self.declare_parameter("move_timeout_s", 180.0).value)
 
-        extend_timeout = float(self.declare_parameter("extend_timeout_s", 60.0).value)
-        retract_timeout = float(self.declare_parameter("retract_timeout_s", 60.0).value)
+        home_on_start = bool(self.declare_parameter("home_on_start", True).value)
+        home_poll_hz = float(self.declare_parameter("home_poll_hz", 10.0).value)
+        home_timeout_s = float(self.declare_parameter("home_timeout_s", 180.0).value)
 
-        # ✅ sequential order: "LR" or "RL"
-        order = str(self.declare_parameter("sequence_order", "LR").value).upper()
-        if order not in ("LR", "RL"):
-            order = "LR"
-        self.sequence_order = order
+        self.ep_tolerance = int(self.declare_parameter("ep_tolerance_pulses", 2000).value)
+        self.ep_stable_needed = int(self.declare_parameter("ep_stable_reads", 5).value)
+        self.poll_hz = float(self.declare_parameter("poll_hz", 20.0).value)
+        self._rs485_gap_s = float(self.declare_parameter("rs485_gap_s", 0.25).value)
+        self._debug = bool(self.declare_parameter("debug", False).value)
+
+        self.left_extend_pulses = left_extend
+        self.left_retract_pulses = left_retract
+        self.right_extend_pulses = right_extend
+        self.right_retract_pulses = right_retract
 
         self.get_logger().info(
-            f"Connecting Modbus: port={port}, baud={baud}, word_order={word_order}, order={self.sequence_order}"
+            f"Modbus {port} {baud} cmd_word_order={cmd_word_order} ep_word_order={ep_word_order} "
+            f"ep_addr_0based={ep_addr_0based} ep_register_type={ep_register_type} home_on_start={home_on_start}"
+        )
+        self.get_logger().info(
+            f"EP check: tol={self.ep_tolerance} stable_reads={self.ep_stable_needed} poll_hz={self.poll_hz}"
         )
 
-        self.driver = RodActuatorModbus(port=port, baudrate=baud, word_order=word_order)
-
-        self.left = RodAxis(
-            name="left",
-            slave_id=left_slave,
-            driver=self.driver,
-            extend_pulses=left_extend,
-            retract_pulses=left_retract,
-            velocity_ve=velocity_ve ,
-            extend_timeout_s=extend_timeout,
-            retract_timeout_s=retract_timeout,
+        self.driver = RodActuatorModbus(
+            port=port,
+            baudrate=baud,
+            cmd_word_order=cmd_word_order,
+            ep_word_order=ep_word_order,
+            ep_addr_0based=ep_addr_0based,
+            ep_register_type=ep_register_type,
         )
 
-        self.right = RodAxis(
-            name="right",
-            slave_id=right_slave,
-            driver=self.driver,
-            extend_pulses=right_extend,
-            retract_pulses=right_retract,
-            velocity_ve=velocity_ve,
-            extend_timeout_s=extend_timeout,
-            retract_timeout_s=retract_timeout,
-        )
+        self.left = RodAxis("left", left_slave, self.driver, left_velocity_ve, move_timeout_s)
+        self.right = RodAxis("right", right_slave, self.driver, right_velocity_ve, move_timeout_s)
+
+        self._homing = False
+        self._homed = False
+        self._ep_zero = {self.left.slave_id: 0, self.right.slave_id: 0}
+
+        self._seq_active = False
+        self._seq_mode = None
+        self._seq_step = 0
+        self._last_step_ts = 0.0
+        self._stable_hits = {self.left.slave_id: 0, self.right.slave_id: 0}
+        self._dbg_last_print = 0.0
 
         self.state_pub = self.create_publisher(String, "rod/state", 10)
-
         self.srv_extend = self.create_service(Trigger, "rod/extend", self.on_extend)
         self.srv_retract = self.create_service(Trigger, "rod/retract", self.on_retract)
         self.srv_stop = self.create_service(Trigger, "rod/stop", self.on_stop)
 
-        self.timer = self.create_timer(0.05, self.tick)
-        self.get_logger().info("RodControllerNode ready (two slaves, sequential motion)")
+        self.timer = self.create_timer(1.0 / max(5.0, self.poll_hz), self.tick)
 
-    def _axes_in_order(self):
-        return (self.left, self.right) if self.sequence_order == "LR" else (self.right, self.left)
+        if home_on_start:
+            self._homing = True
+            threading.Thread(target=self._home_thread, args=(home_poll_hz, home_timeout_s), daemon=True).start()
+        else:
+            self._homed = True
+            self._set_encoder_zero_offsets()
 
+        self.get_logger().info("RodControllerNode ready")
+
+    # ---- DI ----
+    def _di_lower_pressed(self, slave: int) -> bool:
+        return self.driver.di_is_pressed(slave, RodAxis.BIT_LOWER_LIMIT)
+
+    def _di_upper_pressed(self, slave: int) -> bool:
+        return self.driver.di_is_pressed(slave, RodAxis.BIT_UPPER_LIMIT)
+
+    # ---- EP ----
+    def _read_ep_rel(self, slave: int) -> int:
+        return self.driver.read_encoder_ep(slave) - self._ep_zero.get(slave, 0)
+
+    def _set_encoder_zero_offsets(self):
+        try:
+            l = self.driver.read_encoder_ep(self.left.slave_id)
+            r = self.driver.read_encoder_ep(self.right.slave_id)
+            self._ep_zero[self.left.slave_id] = l
+            self._ep_zero[self.right.slave_id] = r
+            self.get_logger().info(f"EP ZERO OFFSETS set: left={l} right={r}")
+        except Exception as e:
+            self.get_logger().warn(f"Failed to set EP zero offsets: {e}")
+
+    # ---- DONE condition ----
+    def _axis_done_by_ep_or_limit(self, axis: RodAxis, direction: str) -> bool:
+        slave = axis.slave_id
+
+        try:
+            up = self._di_upper_pressed(slave)
+            lo = self._di_lower_pressed(slave)
+            if direction == "EXTEND" and up:
+                return True
+            if direction == "RETRACT" and lo:
+                return True
+        except Exception:
+            up = False
+            lo = False
+
+        try:
+            ep_now = self.driver.read_encoder_ep(slave)
+            target = axis.ep_target
+            pulses = axis.last_pulses
+            tol = self.ep_tolerance
+
+            # directional reached (overshoot safe)
+            reached = ep_now >= (target - tol) if pulses >= 0 else ep_now <= (target + tol)
+
+            if reached:
+                self._stable_hits[slave] += 1
+            else:
+                self._stable_hits[slave] = 0
+
+            if self._debug and (time.time() - self._dbg_last_print) >= 1.0:
+                self._dbg_last_print = time.time()
+                self.get_logger().info(
+                    f"CHK({axis.name}): EP={ep_now} target={target} pulses={pulses} "
+                    f"reached={int(reached)} stable={self._stable_hits[slave]}/{self.ep_stable_needed} "
+                    f"DI(up={int(up)} lo={int(lo)})"
+                )
+
+            return self._stable_hits[slave] >= self.ep_stable_needed
+
+        except Exception:
+            self._stable_hits[slave] = 0
+            return False
+
+    # ---- Homing ----
+    def _home_axis_to_lower(self, axis: RodAxis, poll_dt: float, timeout_s: float) -> bool:
+        slave = axis.slave_id
+        name = axis.name
+
+        try:
+            di = self.driver.read_di_status(slave)
+            ep = self.driver.read_encoder_ep(slave)
+            self.get_logger().info(f"HOME {name}: start DI=0x{di:04X} EP={ep}")
+        except Exception as e:
+            self.get_logger().warn(f"HOME {name}: initial read failed: {e}")
+
+        try:
+            if self._di_lower_pressed(slave):
+                self.get_logger().info(f"HOME {name}: already at lower limit -> skip")
+                try:
+                    self.driver.servo_off(slave)
+                except Exception:
+                    pass
+                return True
+        except Exception:
+            pass
+
+        self.get_logger().info(f"HOME {name}: prepare + retract")
+        pulses = self.left_retract_pulses if name == "left" else self.right_retract_pulses
+        axis.command_move_relative(pulses)
+
+        t0 = time.time()
+        stable = 0
+        need = 3
+
+        while (time.time() - t0) < timeout_s:
+            if axis.timed_out():
+                self.get_logger().error(f"HOME {name}: axis timed out -> kill")
+                axis.stop()
+                return False
+
+            try:
+                if self._di_lower_pressed(slave):
+                    stable += 1
+                else:
+                    stable = 0
+                if stable >= need:
+                    self.get_logger().info(f"HOME {name}: lower limit reached ✅")
+                    axis.servo_off()
+                    return True
+            except Exception:
+                stable = 0
+
+            time.sleep(poll_dt)
+
+        self.get_logger().error(f"HOME {name}: timeout -> kill")
+        axis.stop()
+        return False
+
+    def _home_thread(self, poll_hz: float, timeout_s: float):
+        poll_dt = 1.0 / max(1.0, poll_hz)
+
+        with self._lock:
+            self._seq_active = False
+            self._seq_mode = None
+            self._seq_step = 0
+
+        ok_r = self._home_axis_to_lower(self.right, poll_dt, timeout_s)
+        time.sleep(self._rs485_gap_s)
+        ok_l = self._home_axis_to_lower(self.left, poll_dt, timeout_s)
+
+        if ok_r and ok_l:
+            self._set_encoder_zero_offsets()
+
+        with self._lock:
+            self._homing = False
+            self._homed = bool(ok_r and ok_l)
+
+        self.get_logger().info(f"HOMING finished: homed={self._homed}")
+
+    # ---- Services ----
     def on_extend(self, req, resp):
         with self._lock:
-            try:
-                # ✅ take latest param each call
-                ve = int(self.get_parameter("velocity_ve").value)
-                self.left.velocity_ve = ve + 8000
-                self.right.velocity_ve = ve
-
-                a1, a2 = self._axes_in_order()
-                self.get_logger().info(f"EXTEND SEQ {a1.name}->{a2.name}, VE={ve}")
-
-                # a1.extend()
-                time.sleep(0.2)  # small gap so drive doesn't get confused on RS485
-                a2.extend()
-
-                resp.success = True
-                resp.message = "Extending sequentially"
-            except Exception as e:
-                self.get_logger().error(f"Extend failed: {e}")
+            if self._homing or not self._homed:
                 resp.success = False
-                resp.message = str(e)
-            return resp
+                resp.message = "Not homed yet"
+                return resp
+            if self._seq_active:
+                resp.success = False
+                resp.message = "Sequence already running"
+                return resp
+            self._seq_active = True
+            self._seq_mode = "EXTEND"
+            self._seq_step = 0
+            self._last_step_ts = time.time() - 10.0
+            self._stable_hits[self.left.slave_id] = 0
+            self._stable_hits[self.right.slave_id] = 0
+            self._dbg_last_print = 0.0
+
+        resp.success = True
+        resp.message = "Extend started (LEFT -> RIGHT)"
+        return resp
 
     def on_retract(self, req, resp):
         with self._lock:
-            try:
-                ve = int(self.get_parameter("velocity_ve").value)
-                self.left.velocity_ve = ve + 8000
-                self.right.velocity_ve = ve
-
-                a1, a2 = self._axes_in_order()
-                self.get_logger().info(f"RETRACT SEQ {a1.name}->{a2.name}, VE={ve}")
-
-                # a1.retract()
-                time.sleep(0.2)
-                a2.retract()
-
-                resp.success = True
-                resp.message = "Retracting sequentially"
-            except Exception as e:
-                self.get_logger().error(f"Retract failed: {e}")
+            if self._homing or not self._homed:
                 resp.success = False
-                resp.message = str(e)
-            return resp
+                resp.message = "Not homed yet"
+                return resp
+            if self._seq_active:
+                resp.success = False
+                resp.message = "Sequence already running"
+                return resp
+            self._seq_active = True
+            self._seq_mode = "RETRACT"
+            self._seq_step = 0
+            self._last_step_ts = time.time() - 10.0
+            self._stable_hits[self.left.slave_id] = 0
+            self._stable_hits[self.right.slave_id] = 0
+            self._dbg_last_print = 0.0
+
+        resp.success = True
+        resp.message = "Retract started (RIGHT -> LEFT)"
+        return resp
 
     def on_stop(self, req, resp):
         with self._lock:
-            try:
-                self.get_logger().info("STOP: kill both")
-                # self.left.stop()
-                time.sleep(0.05)
-                self.right.stop()
-                resp.success = True
-                resp.message = "Stopped both"
-            except Exception as e:
-                self.get_logger().error(f"Stop failed: {e}")
-                resp.success = False
-                resp.message = str(e)
-            return resp
+            self._seq_active = False
+            self._seq_mode = None
+            self._seq_step = 0
 
+        self.left.stop()
+        time.sleep(0.05)
+        self.right.stop()
+
+        resp.success = True
+        resp.message = "Stopped both + cancelled sequence"
+        return resp
+
+    # ---- Sequencer ----
+    def _gap_ok(self) -> bool:
+        return (time.time() - self._last_step_ts) >= self._rs485_gap_s
+
+    def _seq_extend(self):
+        if self._seq_step == 0:
+            self.get_logger().info("SEQ EXTEND: left move start")
+            self.left.command_move_relative(self.left_extend_pulses)
+            if self._debug:
+                self.get_logger().info(
+                    f"LEFT CMD: pulses={self.left_extend_pulses} ep_start={self.left.ep_start} ep_target={self.left.ep_target}"
+                )
+            self._seq_step = 1
+            self._last_step_ts = time.time()
+            self._stable_hits[self.left.slave_id] = 0
+            return
+
+        if self._seq_step == 1:
+            if self.left.timed_out():
+                self.get_logger().error("SEQ EXTEND: left timeout -> stop")
+                self.left.stop()
+                self.right.stop()
+                self._seq_active = False
+                self._seq_mode = None
+                self._seq_step = 0
+                return
+
+            if self._axis_done_by_ep_or_limit(self.left, "EXTEND") and self._gap_ok():
+                self.get_logger().info("SEQ EXTEND: left DONE -> start right")
+                self.left.servo_off()
+                time.sleep(self._rs485_gap_s)
+
+                self.right.command_move_relative(self.right_extend_pulses)
+                if self._debug:
+                    self.get_logger().info(
+                        f"RIGHT CMD: pulses={self.right_extend_pulses} ep_start={self.right.ep_start} ep_target={self.right.ep_target}"
+                    )
+
+                self._seq_step = 2
+                self._last_step_ts = time.time()
+                self._stable_hits[self.right.slave_id] = 0
+            return
+
+        if self._seq_step == 2:
+            if self.right.timed_out():
+                self.get_logger().error("SEQ EXTEND: right timeout -> stop")
+                self.left.stop()
+                self.right.stop()
+                self._seq_active = False
+                self._seq_mode = None
+                self._seq_step = 0
+                return
+
+            if self._axis_done_by_ep_or_limit(self.right, "EXTEND"):
+                self.get_logger().info("SEQ EXTEND: right DONE -> done")
+                self.right.servo_off()
+                self._seq_active = False
+                self._seq_mode = None
+                self._seq_step = 0
+            return
+
+    def _seq_retract(self):
+        if self._seq_step == 0:
+            self.get_logger().info("SEQ RETRACT: right move start")
+            self.right.command_move_relative(self.right_retract_pulses)
+            if self._debug:
+                self.get_logger().info(
+                    f"RIGHT CMD: pulses={self.right_retract_pulses} ep_start={self.right.ep_start} ep_target={self.right.ep_target}"
+                )
+            self._seq_step = 1
+            self._last_step_ts = time.time()
+            self._stable_hits[self.right.slave_id] = 0
+            return
+
+        if self._seq_step == 1:
+            if self.right.timed_out():
+                self.get_logger().error("SEQ RETRACT: right timeout -> stop")
+                self.left.stop()
+                self.right.stop()
+                self._seq_active = False
+                self._seq_mode = None
+                self._seq_step = 0
+                return
+
+            if self._axis_done_by_ep_or_limit(self.right, "RETRACT") and self._gap_ok():
+                self.get_logger().info("SEQ RETRACT: right DONE -> start left")
+                self.right.servo_off()
+                time.sleep(self._rs485_gap_s)
+
+                self.left.command_move_relative(self.left_retract_pulses)
+                if self._debug:
+                    self.get_logger().info(
+                        f"LEFT CMD: pulses={self.left_retract_pulses} ep_start={self.left.ep_start} ep_target={self.left.ep_target}"
+                    )
+
+                self._seq_step = 2
+                self._last_step_ts = time.time()
+                self._stable_hits[self.left.slave_id] = 0
+            return
+
+        if self._seq_step == 2:
+            if self.left.timed_out():
+                self.get_logger().error("SEQ RETRACT: left timeout -> stop")
+                self.left.stop()
+                self.right.stop()
+                self._seq_active = False
+                self._seq_mode = None
+                self._seq_step = 0
+                return
+
+            if self._axis_done_by_ep_or_limit(self.left, "RETRACT"):
+                self.get_logger().info("SEQ RETRACT: left DONE -> done")
+                self.left.servo_off()
+                self._seq_active = False
+                self._seq_mode = None
+                self._seq_step = 0
+            return
+
+    # ---- Timer ----
     def tick(self):
-        # update both
-        # self.left.update()
-        self.right.update()
+        with self._lock:
+            homing = self._homing
+            homed = self._homed
+            seq_active = self._seq_active
+            seq_mode = self._seq_mode
+
+        if (not homing) and homed and seq_active:
+            if seq_mode == "EXTEND":
+                self._seq_extend()
+            elif seq_mode == "RETRACT":
+                self._seq_retract()
 
         msg = String()
-        msg.data = f"L:{self.left.state.value}|R:{self.right.state.value}"
+        try:
+            lep = self._read_ep_rel(self.left.slave_id)
+            rep = self._read_ep_rel(self.right.slave_id)
+        except Exception:
+            lep = 0
+            rep = 0
+
+        msg.data = f"HOMING:{int(homing)}|HOMED:{int(homed)}|LEP:{lep}|REP:{rep}|SEQ:{int(seq_active)}|MODE:{seq_mode}"
         self.state_pub.publish(msg)
 
     def destroy_node(self):

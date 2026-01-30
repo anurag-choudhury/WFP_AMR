@@ -1,0 +1,18 @@
+
+        left_extend = int(self.declare_parameter("left_extend_pulses", -7000000).value)
+        left_retract = int(self.declare_parameter("left_retract_pulses",7000000).value)
+        # left_extend = int(self.declare_parameter("left_extend_pulses", -12500000).value)
+        # left_retract = int(self.declare_parameter("left_retract_pulses",12500000).value)
+
+        right_extend = int(self.declare_parameter("right_extend_pulses", -850000).value)
+        right_retract = int(self.declare_parameter("right_retract_pulses", 850000).value)
+        # right_extend = int(self.declare_parameter("right_extend_pulses", -1650000).value)
+        # right_retract = int(self.declare_parameter("right_retract_pulses", 1650000).value)
+
+
+#final 
+        left_extend = int(self.declare_parameter("left_extend_pulses", -9000000).value)
+        left_retract = int(self.declare_parameter("left_retract_pulses",9000000).value)
+
+        right_extend = int(self.declare_parameter("right_extend_pulses", -1500000).value)
+        right_retract = int(self.declare_parameter("right_retract_pulses", 1500000).value)

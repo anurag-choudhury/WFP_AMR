@@ -4,74 +4,77 @@ from .rod_actuator_driver import RodActuatorModbus
 
 
 class RodState(str, Enum):
-    UNKNOWN = "UNKNOWN"
-    EXTENDING = "EXTENDING"
-    EXTENDED = "EXTENDED"
-    RETRACTING = "RETRACTING"
-    RETRACTED = "RETRACTED"
-    STOPPED = "STOPPED"
+    IDLE = "IDLE"
+    MOVING = "MOVING"
+    DONE = "DONE"
     ERROR = "ERROR"
+    STOPPED = "STOPPED"
 
 
 class RodAxis:
+    BIT_UPPER_LIMIT = 0  # DI1
+    BIT_LOWER_LIMIT = 1  # DI2
+
     def __init__(
         self,
         name: str,
         slave_id: int,
         driver: RodActuatorModbus,
-        extend_pulses: int,
-        retract_pulses: int,
         velocity_ve: int,
-        extend_timeout_s: float,
-        retract_timeout_s: float,
+        move_timeout_s: float,
     ):
         self.name = name
         self.slave_id = int(slave_id)
         self.driver = driver
-
-        self.extend_pulses = int(extend_pulses)
-        self.retract_pulses = int(retract_pulses)
         self.velocity_ve = int(velocity_ve)
+        self.move_timeout_s = float(move_timeout_s)
 
-        self.extend_timeout_s = float(extend_timeout_s)
-        self.retract_timeout_s = float(retract_timeout_s)
+        self.state: RodState = RodState.IDLE
 
-        self.state: RodState = RodState.UNKNOWN
-        self._motion_start: float | None = None
+        self._start_ts: float = 0.0
+        self._ep_start: int = 0
+        self._ep_target: int = 0
+        self._last_pulses: int = 0
 
-    def extend(self):
-        self.driver.servo_off(self.slave_id)
+    def command_move_relative(self, pulses: int):
+        self._last_pulses = int(pulses)
+
+        self.driver.prepare_for_motion(self.slave_id)
         time.sleep(0.02)
 
-        self.driver.move_relative(self.slave_id, self.extend_pulses, self.velocity_ve)
-        self._motion_start = time.time()
-        self.state = RodState.EXTENDING
+        self._ep_start = self.driver.read_encoder_ep(self.slave_id)
+        self._ep_target = self._ep_start + int(pulses)
+        self._start_ts = time.time()
 
-    def retract(self):
-        self.driver.servo_off(self.slave_id)
-        time.sleep(0.02)
-
-        self.driver.move_relative(self.slave_id, self.retract_pulses, self.velocity_ve)
-        self._motion_start = time.time()
-        self.state = RodState.RETRACTING
+        self.driver.move_relative(self.slave_id, int(pulses), self.velocity_ve)
+        self.state = RodState.MOVING
 
     def stop(self):
-        self.driver.servo_kill(self.slave_id)
-        self._motion_start = None
+        try:
+            self.driver.servo_kill(self.slave_id)
+        except Exception:
+            pass
         self.state = RodState.STOPPED
 
-    def update(self):
-        if self._motion_start is None:
-            return
-
-        dt = time.time() - self._motion_start
-
-        if self.state == RodState.EXTENDING and dt >= self.extend_timeout_s:
+    def servo_off(self):
+        try:
             self.driver.servo_off(self.slave_id)
-            self.state = RodState.EXTENDED
-            self._motion_start = None
+        except Exception:
+            pass
 
-        elif self.state == RodState.RETRACTING and dt >= self.retract_timeout_s:
-            self.driver.servo_off(self.slave_id)
-            self.state = RodState.RETRACTED
-            self._motion_start = None
+    def timed_out(self) -> bool:
+        if self.state != RodState.MOVING:
+            return False
+        return (time.time() - self._start_ts) >= self.move_timeout_s
+
+    @property
+    def ep_start(self) -> int:
+        return self._ep_start
+
+    @property
+    def ep_target(self) -> int:
+        return self._ep_target
+
+    @property
+    def last_pulses(self) -> int:
+        return self._last_pulses

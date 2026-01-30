@@ -91,7 +91,7 @@
   <joint name="camera_joint" type="fixed">
     <parent link="base_link"/>
     <child  link="camera_base_link"/>
-    <origin xyz="0.28  0.08 0.0" rpy="0 0 0"/>
+    <origin xyz="0.39  0.019 -0.04" rpy="0 0 0"/>
   </joint>
   <joint name="imu_joint" type="fixed">
     <parent link="base_link"/>
