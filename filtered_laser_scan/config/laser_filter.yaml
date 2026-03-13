@@ -3,8 +3,8 @@ filtered_laser_scan:
     # ---- angle mask ----
     mask.enable: true
     mask.pos_min_deg: 69.0
-    mask.pos_max_deg: 115.5
-    mask.neg_min_deg: -100.0
+    mask.pos_max_deg: 100.5
+    mask.neg_min_deg: -90.0
     mask.neg_max_deg: -62.0
 
     # ---- box mask ----
@@ -16,9 +16,9 @@ filtered_laser_scan:
     box.margin: 0.02
 
     # ---- range clamp ----
-    range.use_message_limits: false
+    range.use_message_limits: true
     range.min: 0.0
-    range.max: 35.0
+    range.max: 10.0
 
     # ---- shadow filter ----
     shadow.enable: true
@@ -48,6 +48,10 @@ filtered_laser_scan:
     # ---- topics (optional) ----
     input_scan: "/scan"
     output_scan: "/scan_filtered"
+    edge_mask:
+      enable: True
+      start_deg: 55.0
+      end_deg: 55.0
 
 
 

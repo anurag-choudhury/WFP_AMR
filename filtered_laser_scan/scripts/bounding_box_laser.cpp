@@ -29,9 +29,9 @@ public:
     get_parameter_or("box.margin", margin_,     0.02);
     get_parameter_or("box.enable", box_enable_, true);
 
-    get_parameter_or("range.use_message_limits", use_msg_limits_, false);
+    get_parameter_or("range.use_message_limits", use_msg_limits_, true);
     get_parameter_or("range.min", range_min_, 0.15);
-    get_parameter_or("range.max", range_max_, 20.0);
+    get_parameter_or("range.max", range_max_, 4.0);
 
     get_parameter_or("shadow.enable", shadow_enable_, true);
     get_parameter_or("shadow.neighbors", shadow_neighbors_, 8);
@@ -59,6 +59,10 @@ public:
     std::string in_topic{"/scan"}, out_topic{"/scan_filtered"};
     get_parameter_or("input_scan",  in_topic,  in_topic);
     get_parameter_or("output_scan", out_topic, out_topic);
+    get_parameter_or("edge_mask.enable", edge_mask_enable_, true);
+    get_parameter_or("edge_mask.start_deg", edge_start_deg_, 2.0); // first N degrees
+    get_parameter_or("edge_mask.end_deg",   edge_end_deg_,   2.0); // last N degrees
+
 
     // ---- ROS I/O after params are known ------------------------------------
     sub_ = create_subscription<sensor_msgs::msg::LaserScan>(
@@ -78,6 +82,32 @@ private:
     sensor_msgs::msg::LaserScan out = *msg;
     auto &r = out.ranges;
     const int N = static_cast<int>(r.size());
+
+    // 1.1) Edge mask: clear scan ends (relative to angle_min/angle_max)
+    if (edge_mask_enable_) {
+      const float d2r = float(M_PI / 180.0);
+      const float start_rad = float(edge_start_deg_) * d2r;
+      const float end_rad   = float(edge_end_deg_)   * d2r;
+
+      const float a_min = msg->angle_min;
+      const float a_max = msg->angle_min + (N - 1) * msg->angle_increment; // or msg->angle_max if trusted
+
+      for (int i = 0; i < N; ++i) {
+        const float ang = a_min + i * msg->angle_increment;
+
+        // near beginning
+        if (start_rad > 0.0f && (ang - a_min) <= start_rad) {
+          r[i] = std::numeric_limits<float>::quiet_NaN();
+          continue;
+        }
+
+        // near end
+        if (end_rad > 0.0f && (a_max - ang) <= end_rad) {
+          r[i] = std::numeric_limits<float>::quiet_NaN();
+          continue;
+        }
+      }
+    }
 
     // 1) Angle mask
     if (mask_enable_) {
@@ -317,6 +347,10 @@ private:
 
   bool   median_enable_{true};
   int    median_window_{5};
+  bool   edge_mask_enable_{true};
+  double edge_start_deg_{2.0};
+  double edge_end_deg_{2.0};
+
 
   rclcpp::Subscription<sensor_msgs::msg::LaserScan>::SharedPtr sub_;
   rclcpp::Publisher<sensor_msgs::msg::LaserScan>::SharedPtr pub_;

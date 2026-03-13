@@ -56,7 +56,7 @@
   <parent link="base_link"/>
   <child  link="laser"/>
   <!-- use your real mount pose -->
-  <origin xyz="0.283 0 0.04" rpy="0 0 0"/>
+  <origin xyz="0.283 0 0.0" rpy="0 0 0"/>
 </joint>
   <joint name="body_joint" type="fixed">
     <parent link="base_link"/>
@@ -91,12 +91,13 @@
   <joint name="camera_joint" type="fixed">
     <parent link="base_link"/>
     <child  link="camera_base_link"/>
-    <origin xyz="0.39  0.019 -0.04" rpy="0 0 0"/>
+    <origin xyz="0.39  0.052 0.0" rpy="0 0 0"/>
   </joint>
   <joint name="imu_joint" type="fixed">
     <parent link="base_link"/>
     <child  link="imu_link"/>
-    <origin xyz="-0.025  0.0 0.0" rpy="0 0 0"/>
+    <origin xyz="0.03  0.0 0.0" rpy="0 0 0"/>
+    <!-- <origin xyz="-0.025  0.0 0.0" rpy="0 0 0"/> -->
   </joint>
   <xacro:wheel_macro prefix="left_wheel"  parent="base_link" xyz="0.05 0.25 0.05"/>
   <xacro:wheel_macro prefix="right_wheel" parent="base_link" xyz="0.05 -0.25 0.05"/>

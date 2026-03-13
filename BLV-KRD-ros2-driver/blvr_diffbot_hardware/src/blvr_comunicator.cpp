@@ -126,7 +126,7 @@ int BlvrComunicator::writeSpeedCommand(int motor_id, int rpm)
   const int position = 0;
   const int acc_rate = 450;
   const int dec_rate = 220;
-  const int torque   = 2000;
+  const int torque   = 5000;
 
   auto write32 = [&](int start_reg, int32_t value) -> bool {
     uint16_t regs[2];

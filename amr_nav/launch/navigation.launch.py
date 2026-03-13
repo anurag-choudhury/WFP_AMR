@@ -11,12 +11,12 @@ def generate_launch_description():
     pkg_amr_nav=get_package_share_directory("amr_nav")
     pkg_nav2_bringup=get_package_share_directory("nav2_bringup")
     pkg_collision_monitor=get_package_share_directory("nav2_collision_monitor")
-    path_yaml= os.path.join(pkg_amr_nav, 'maps', 'machine_shop.yaml')
+    # path_yaml= os.path.join(pkg_amr_nav, 'maps', 'machine_shop.yaml')
     use_sim_time = LaunchConfiguration('use_sim_time', default='false')
     with_rviz = LaunchConfiguration('with_rviz', default='true')
     rviz_config=os.path.join(pkg_amr_nav,"config","nav_rviz.rviz")
     map_yaml_file_name = LaunchConfiguration('map',
-                default=os.path.join(pkg_amr_nav, 'maps', 'machine_shop.yaml'))
+                default=os.path.join(pkg_amr_nav, 'maps', '1f.yaml'))
     nav2_config_file = LaunchConfiguration('params', 
                     default=os.path.join(pkg_amr_nav, 'params', 'nav2_params.yaml'))
     map_yaml_file= PathJoinSubstitution([pkg_amr_nav, 'maps', map_yaml_file_name ])
@@ -49,7 +49,7 @@ def generate_launch_description():
     )
     
     return LaunchDescription([
-        DeclareLaunchArgument("map",default_value=os.path.join(pkg_amr_nav, 'maps', 'machine_shop.yaml') ,description="map.yaml file"),
+        DeclareLaunchArgument("map",default_value=os.path.join(pkg_amr_nav, 'maps', '1f.yaml') ,description="map.yaml file"),
         DeclareLaunchArgument("params_file",default_value=nav2_config_file,description="params for nav2"),
         DeclareLaunchArgument("use_sim_time",default_value=use_sim_time,description="sim_time true or false"),
         nav2_bringup_launch_file,

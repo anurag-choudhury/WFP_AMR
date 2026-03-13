@@ -175,7 +175,10 @@ def generate_launch_description():
         # 'depth_fps':'10',
         # 'color_fps':'10',
         'depth_qos':"SENSOR_DATA",
-        'pointcloud.pointcloud_qos':'SENSOR_DATA'
+        'pointcloud.pointcloud_qos':'SENSOR_DATA',
+        'imu_qos':"PARAMETER_EVENTS",
+        "gyro_qos":"PARAMETER_EVENTS",
+        "accel_qos":"PARAMETER_EVENTS",
 
         # built-in denoising (helps floor speckle)
         # 'decimation_filter.enable': 'true',
@@ -266,7 +269,7 @@ def generate_launch_description():
         # icp_odometry_node,
         odom_fused,
         realsense_launch,
-        lidar_odom,
+        # lidar_odom,
         # imu_driver,
         bno_uart_node,
         telescopic_rod_node,
