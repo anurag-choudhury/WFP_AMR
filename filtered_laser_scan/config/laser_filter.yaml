@@ -3,7 +3,7 @@ filtered_laser_scan:
     # ---- angle mask ----
     mask.enable: true
     mask.pos_min_deg: 69.0
-    mask.pos_max_deg: 100.5
+    mask.pos_max_deg: 106.5
     mask.neg_min_deg: -90.0
     mask.neg_max_deg: -62.0
 

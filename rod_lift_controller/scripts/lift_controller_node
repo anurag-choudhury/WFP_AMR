@@ -35,12 +35,12 @@ class RodControllerNode(Node):
         right_extend = int(self.declare_parameter("right_extend_pulses", -1500000).value)
         right_retract = int(self.declare_parameter("right_retract_pulses", 1500000).value)
 
-        right_velocity_ve = int(self.declare_parameter("velocity_ve", 2000).value)
+        right_velocity_ve = int(self.declare_parameter("velocity_ve", 1500).value)
         left_velocity_ve = int(self.declare_parameter("left_velocity_ve", 6000).value)
 
         move_timeout_s = float(self.declare_parameter("move_timeout_s", 180.0).value)
 
-        home_on_start = bool(self.declare_parameter("home_on_start", False).value)
+        home_on_start = bool(self.declare_parameter("home_on_start", True).value)
         home_poll_hz = float(self.declare_parameter("home_poll_hz", 10.0).value)
         home_timeout_s = float(self.declare_parameter("home_timeout_s", 180.0).value)
 
